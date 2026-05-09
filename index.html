@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartData Management System - Thongpracha 3</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --bg-main: #0b0e14; --bg-card: #161b22; --sidebar-bg: #12161d;
+            --text-main: #e6edf3; --text-dim: #8b949e; --accent: #ffd700;
+            --primary-blue: #58a6ff; --danger: #ff7b72; --success: #3fb950; --warning: #d29922;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', 'Kanit', sans-serif; }
+        body { background-color: var(--bg-main); color: var(--text-main); display: flex; min-height: 100vh; overflow: hidden; }
+
+        /* Sidebar Navigation */
+        .sidebar { width: 260px; background: var(--sidebar-bg); padding: 25px; border-right: 1px solid #30363d; display: flex; flex-direction: column; flex-shrink: 0; }
+        .logo-section { margin-bottom: 40px; display: flex; align-items: center; gap: 12px; }
+        .logo-icon { width: 45px; height: 45px; background: var(--accent); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #000; font-weight: 800; font-size: 1.2rem; }
+        .nav-item { padding: 14px 18px; border-radius: 12px; color: var(--text-dim); text-decoration: none; display: flex; align-items: center; gap: 15px; margin-bottom: 8px; transition: 0.3s; cursor: pointer; border: none; background: none; width: 100%; font-size: 0.95rem; }
+        .nav-item.active { background: rgba(88, 166, 255, 0.15); color: var(--primary-blue); font-weight: 600; }
+        .nav-item:hover:not(.active) { background: #21262d; color: var(--text-main); }
+
+        /* Main Content Area */
+        .main-content { flex: 1; display: flex; flex-direction: column; height: 100vh; overflow-y: auto; padding: 40px; }
+        .tab-content { display: none; animation: fadeIn 0.4s ease; }
+        .tab-content.active { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* UI Components */
+        .card { background: var(--bg-card); border-radius: 24px; padding: 30px; border: 1px solid #30363d; margin-bottom: 25px; box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+        h3 { margin-bottom: 20px; font-weight: 600; display: flex; align-items: center; gap: 12px; }
+        
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .stat-card { background: #1c2128; padding: 20px; border-radius: 18px; border: 1px solid #30363d; text-align: center; }
+        .stat-card span { color: var(--text-dim); font-size: 0.85rem; display: block; margin-bottom: 8px; }
+        .stat-card h2 { font-size: 1.8rem; letter-spacing: -1px; }
+
+        /* Tables */
+        .data-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        .data-table th { text-align: center; padding: 15px; color: var(--text-dim); font-size: 0.8rem; text-transform: uppercase; border-bottom: 1px solid #30363d; }
+        .data-table td { padding: 15px; border-bottom: 1px solid #21262d; text-align: center; font-size: 0.9rem; }
+        .unpaid { color: var(--danger); font-weight: bold; }
+        
+        /* Maintenance Calendar Style */
+        .cal-item { display: flex; align-items: center; padding: 15px; border-radius: 15px; background: #0d1117; margin-bottom: 12px; border-left: 5px solid transparent; }
+        .cal-date { width: 80px; text-align: center; border-right: 1px solid #30363d; margin-right: 20px; font-weight: bold; }
+        .cal-info h4 { font-size: 1rem; margin-bottom: 4px; }
+        .cal-info p { font-size: 0.8rem; color: var(--text-dim); }
+
+        .winner-box { background: rgba(63, 185, 80, 0.1); border: 1px solid var(--success); padding: 10px; border-radius: 10px; margin-top: 10px; color: var(--success); font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar Navigation -->
+    <div class="sidebar">
+        <div class="logo-section">
+            <div class="logo-icon">TP</div>
+            <div>
+                <h4 style="font-size: 0.95rem; letter-spacing: 0.5px;">ทองประชาคอนโด 3</h4>
+                <p style="font-size: 0.65rem; color: var(--text-dim); text-transform: uppercase;">Management App</p>
+            </div>
+        </div>
+        <button class="nav-item active" onclick="openTab(event, 'summary')"><i class="fas fa-chart-pie"></i> ภาพรวม</button>
+        <button class="nav-item" onclick="openTab(event, 'members')"><i class="fas fa-users"></i> สมาชิกห้องพัก</button>
+        <button class="nav-item" onclick="openTab(event, 'finance')"><i class="fas fa-wallet"></i> บัญชีการเงิน</button>
+        <button class="nav-item" onclick="openTab(event, 'maintenance')"><i class="fas fa-tools"></i> งานซ่อมบำรุง</button>
+        <button class="nav-item" onclick="openTab(event, 'procurement')"><i class="fas fa-handshake"></i> การจัดซื้อจัดจ้าง</button>
+    </div>
+
+    <!-- Main Content Area -->
+    <div class="main-content">
+        
+        <!-- TAB 1: ภาพรวม -->
+        <div id="summary" class="tab-content active">
+            <h2 style="margin-bottom: 25px;">Dashboard ภาพรวมคอนโด</h2>
+            <div class="stats-grid">
+                <div class="stat-card"><span>เงินคงเหลือโครงการ</span><h2 style="color:var(--success)">2,450,000 ฿</h2></div>
+                <div class="stat-card"><span>ค้างชำระรวม (20 ห้อง)</span><h2 style="color:var(--danger)">26,450 ฿</h2></div>
+                <div class="stat-card"><span>ค่าปรับสะสม</span><h2 style="color:var(--warning)">5,320 ฿</h2></div>
+            </div>
+            <div class="card">
+                <h3><i class="fas fa-exclamation-circle" style="color:var(--danger)"></i> รายงานสถานะค้างชำระรายห้องละเอียด</h3>
+                <div style="overflow-x: auto;">
+                    <table class="data-table">
+                        <thead>
+                            <tr><th>ชั้น</th><th>เลขห้อง</th><th>ค่าน้ำ</th><th>ค่าปรับน้ำ</th><th>ส่วนกลาง</th><th>ค่าปรับส่วนกลาง</th></tr>
+                        </thead>
+                        <tbody id="debt-list-summary"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: สมาชิกห้องพัก -->
+        <div id="members" class="tab-content">
+            <h3><i class="fas fa-users"></i> ทะเบียนสมาชิกห้องพัก (45/01 - 45/120)</h3>
+            <div class="card">
+                <div style="overflow-x: auto;">
+                    <table class="data-table">
+                        <thead>
+                            <tr><th>หมายเลขห้อง</th><th>ชั้น</th><th>พื้นที่ (ตร.ม.)</th><th>สถานะสมาชิก</th></tr>
+                        </thead>
+                        <tbody id="member-list-full"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: บัญชีการเงิน -->
+        <div id="finance" class="tab-content">
+            <h3><i class="fas fa-file-invoice-dollar"></i> รายละเอียดบัญชีการเงินโครงการ</h3>
+            <div class="stats-grid">
+                <div class="stat-card"><span>รายรับเดือนนี้</span><h2>539,000 ฿</h2></div>
+                <div class="stat-card"><span>รายจ่ายเดือนนี้</span><h2>124,000 ฿</h2></div>
+                <div class="stat-card"><span>งบซ่อมบำรุงคงเหลือ</span><h2>850,000 ฿</h2></div>
+            </div>
+            <div class="card">
+                <h4>ประวัติธุรกรรมล่าสุด</h4>
+                <div class="cal-item" style="border-left-color: var(--success);">
+                    <div class="cal-date">09 MAY</div>
+                    <div class="cal-info"><h4>รับชำระค่าส่วนกลาง</h4><p>รวม 45 ห้อง | +67,500 ฿</p></div>
+                </div>
+                <div class="cal-item" style="border-left-color: var(--danger);">
+                    <div class="cal-date">08 MAY</div>
+                    <div class="cal-info"><h4>จ่ายค่าไฟฟ้าส่วนกลาง</h4><p>บมจ. การไฟฟ้า | -12,450 ฿</p></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 4: งานซ่อมบำรุง -->
+        <div id="maintenance" class="tab-content">
+            <h3><i class="fas fa-calendar-alt"></i> ปฏิทินแผนงานซ่อมบำรุงรายเดือน</h3>
+            <div class="card">
+                <div id="maintenance-calendar">
+                    <!-- จะเติมโดย JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 5: การจัดซื้อจัดจ้าง -->
+        <div id="procurement" class="tab-content">
+            <h3><i class="fas fa-balance-scale"></i> รายงานการจัดซื้อจัดจ้าง (โปร่งใส 3 ราย)</h3>
+            <div class="card">
+                <table class="data-table">
+                    <thead>
+                        <tr><th>รายการ</th><th>ผู้เสนอ 1</th><th>ผู้เสนอ 2</th><th>ผู้เสนอ 3</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>ซ่อมลิฟต์รายปี</td><td>A: 55k</td><td>B: 52k</td><td>C: 58k</td>
+                        </tr>
+                        <tr><td colspan="4"><div class="winner-box">ผู้ชนะ: บริษัท B (52,000 ฿) - เสนอราคาต่ำสุดตามสเปก</div></td></tr>
+                        <tr>
+                            <td>เหมาทำความสะอาด</td><td>ราย 1: 24.5k</td><td>ราย 2: 26k</td><td>ราย 3: 28k</td>
+                        </tr>
+                        <tr><td colspan="4"><div class="winner-box">ผู้ชนะ: รายที่ 1 (24,500 ฿) - คะแนนประเมินความพึงพอใจสูงสุด</div></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // ฟังก์ชันสลับ Tab
+        function openTab(evt, tabName) {
+            var i, tabcontent, navitems;
+            tabcontent = document.getElementsByClassName("tab-content");
+            for (i = 0; i < tabcontent.length; i++) {
+                tabcontent[i].style.display = "none";
+                tabcontent[i].classList.remove("active");
+            }
+            navitems = document.getElementsByClassName("nav-item");
+            for (i = 0; i < navitems.length; i++) {
+                navitems[i].className = navitems[i].className.replace(" active", "");
+            }
+            document.getElementById(tabName).style.display = "block";
+            document.getElementById(tabName).classList.add("active");
+            evt.currentTarget.className += " active";
+        }
+
+        // จำลองข้อมูลค้างชำระละเอียด (20 ห้อง)
+        function renderSummaryDebt() {
+            let html = '';
+            for(let i=1; i<=20; i++) {
+                const room = `45/${i.toString().padStart(2, '0')}`;
+                html += `<tr><td>${Math.ceil(i/15)}</td><td><b>${room}</b></td><td class="unpaid">250</td><td>35</td><td class="unpaid">1,200</td><td>105</td></tr>`;
+            }
+            document.getElementById('debt-list-summary').innerHTML = html;
+        }
+
+        // จำลองรายชื่อสมาชิก (45/01 - 45/60 เป็นตัวอย่าง)
+        function renderMembers() {
+            let html = '';
+            for(let i=1; i<=60; i++) {
+                const room = `45/${i.toString().padStart(2, '0')}`;
+                html += `<tr><td>${room}</td><td>${Math.ceil(i/15)}</td><td>32-35</td><td><span class="status-pill status-paid" style="color:var(--success)">ลงทะเบียนแล้ว</span></td></tr>`;
+            }
+            document.getElementById('member-list-full').innerHTML = html;
+        }
+
+        // จำลองปฏิทินงานซ่อมบำรุง
+        function renderMaintenance() {
+            const plans = [
+                { date: '10 MAY', time: '09:00 - 12:00', title: 'ซ่อมบำรุงระบบปั๊มน้ำ', floor: 'ชั้นดาดฟ้า', color: 'var(--primary-blue)' },
+                { date: '12 MAY', time: '13:00 - 16:00', title: 'ตรวจสอบระบบไฟฟ้าส่องสว่าง', floor: 'ชั้น 1-4', color: 'var(--warning)' },
+                { date: '15 MAY', time: '10:00 - 15:00', title: 'ล้างทำความสะอาดลานจอดรถ', floor: 'โซน A-B', color: 'var(--success)' },
+                { date: '18 MAY', time: '09:00 - 17:00', title: 'Big Cleaning Day', floor: 'ทุกชั้น', color: 'var(--accent)' }
+            ];
+            let html = '';
+            plans.forEach(p => {
+                html += `<div class="cal-item" style="border-left: 5px solid ${p.color}">
+                    <div class="cal-date">${p.date}</div>
+                    <div class="cal-info"><h4>${p.title}</h4><p><i class="far fa-clock"></i> ${p.time} | <i class="fas fa-layer-group"></i> ${p.floor}</p></div>
+                </div>`;
+            });
+            document.getElementById('maintenance-calendar').innerHTML = html;
+        }
+
+        // โหลดข้อมูลเริ่มต้น
+        window.onload = () => {
+            renderSummaryDebt();
+            renderMembers();
+            renderMaintenance();
+        };
+    </script>
+</body>
+</html>
